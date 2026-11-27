@@ -1,0 +1,59 @@
+name: Keep Servers Awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # كل 5 دقايق
+  workflow_dispatch:         # تقدر تشغله يدوي كمان
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Ping AI Server
+        run: |
+          echo "Pinging AI server..."
+          for i in {1..3}; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+              --max-time 30 \
+              --retry 3 \
+              --retry-delay 5 \
+              --retry-connrefused \
+              -H "User-Agent: GitHub-Actions-KeepAlive" \
+              "https://chemi-server-1t2i.onrender.com/api/health")
+            
+            echo "AI Server → Status: $STATUS (attempt $i)"
+            
+            if [ "$STATUS" = "200" ] || [ "$STATUS" = "201" ] || [ "$STATUS" = "204" ]; then
+              echo "✅ AI Server is awake"
+              break
+            fi
+            
+            sleep 5
+          done
+
+      - name: Ping App Server
+        run: |
+          echo "Pinging App server..."
+          for i in {1..3}; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+              --max-time 30 \
+              --retry 3 \
+              --retry-delay 5 \
+              --retry-connrefused \
+              -H "User-Agent: GitHub-Actions-KeepAlive" \
+              "https://server-3xn9.onrender.com/api/health")
+            
+            echo "App Server → Status: $STATUS (attempt $i)"
+            
+            if [ "$STATUS" = "200" ] || [ "$STATUS" = "201" ] || [ "$STATUS" = "204" ]; then
+              echo "✅ App Server is awake"
+              break
+            fi
+            
+            sleep 5
+          done
+
+      - name: Summary
+        run: echo "Keep-alive job finished at $(date)"
