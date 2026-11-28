@@ -2,7 +2,7 @@ name: Keep Servers Awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "0,10,20,30,40,50 * * * *"   # كل 10 دقايق بالضبط
   workflow_dispatch:
 
 jobs:
